@@ -8,7 +8,11 @@ Buddy backup sends an encrypted copy of your library to a NAS that belongs to so
 - External library import paths
 - Database dumps, including a fresh one taken for each run
 
-Thumbnails and transcoded videos are not included, because Immich can generate them again. External library exclusion patterns are not applied.
+Thumbnails and transcoded videos are not included, because Immich can generate them again.
+
+External library exclusion patterns are applied. If two libraries share folders, a file is only left out when both of them exclude it. Absolute patterns are applied when they point inside the library or have the form `/parent/**/...`. Others are ignored and logged as a warning on the server.
+
+Files that an earlier run already uploaded stay in the backup, even if you exclude them later.
 
 ## Set up the buddy's NAS
 
@@ -53,7 +57,9 @@ Open **Administration > Settings > Database Dump Settings** and fill in the Budd
 Write the encryption password down somewhere outside of Immich. The only other copy is inside the backup that it encrypts. If you lose it, the backup cannot be recovered.
 :::
 
-The first run uploads everything and can take days. Later runs only upload what changed. To start a run immediately, go to **Administration > Job Queues > Create job > Buddy Backup**. Administrators are notified when a run fails.
+The first run uploads everything and can take days. Later runs only upload what changed. To start a run immediately, go to **Administration > Job Queues > Create job > Buddy Backup**. Administrators are notified when a run fails. If the backup is saved but some files could not be read, such as when an external library is offline, they get a warning that shows the most recently skipped files.
+
+A run that makes no progress for six hours is stopped and reported as failed.
 
 ## Storage use
 

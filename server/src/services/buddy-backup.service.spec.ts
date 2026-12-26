@@ -5,6 +5,7 @@ import { defaults } from 'src/dtos/config.dto.js';
 import { JobStatus, SystemMetadataKey } from 'src/enum.js';
 import { BuddyBackupService } from 'src/services/buddy-backup.service.js';
 import { DatabaseBackupService } from 'src/services/database-backup.service.js';
+import { BuddyBackupIncompleteError } from 'src/utils/buddy-backup.js';
 import { ServiceMocks, automock, getMocks } from 'test/utils.js';
 
 const buddy = {
@@ -16,9 +17,13 @@ const buddy = {
   encryptionPassword: 'encryption-secret',
 };
 
+const fakeChild = () =>
+  Object.assign(new EventEmitter(), { stdout: new PassThrough(), stderr: new PassThrough(), kill: vi.fn() });
+
 const restic = (code: number, stderr = '') => {
-  const child = Object.assign(new EventEmitter(), { stderr: new PassThrough() });
+  const child = fakeChild();
   setImmediate(() => {
+    child.stdout.end();
     child.stderr.end(stderr);
     child.emit('close', code);
   });
@@ -39,8 +44,8 @@ describe(BuddyBackupService.name, () => {
       Promise.resolve(key === SystemMetadataKey.SystemConfig ? ({ backup: { buddy } } as never) : null),
     );
     mocks.library.getAll.mockResolvedValue([
-      { importPaths: ['/photos'], deletedAt: null },
-      { importPaths: ['/deleted'], deletedAt: new Date() },
+      { importPaths: ['/photos'], exclusionPatterns: ['**/Raw/**'], deletedAt: null },
+      { importPaths: ['/deleted'], exclusionPatterns: ['**/x'], deletedAt: new Date() },
     ] as never);
     mocks.storage.unlink.mockResolvedValue();
     mocks.storage.readdir.mockResolvedValue([]);
@@ -88,6 +93,8 @@ describe(BuddyBackupService.name, () => {
       RESTIC_REST_PASSWORD: 'rest-secret',
     });
     expect(args!.join(' ')).not.toContain('secret');
+    expect(args!.join(' ')).toContain('--exclude /data/backups/yucca');
+    expect(args!.filter((_, index) => args![index - 1] === '--iexclude')).toEqual(['/photos/**/Raw/**']);
     expect(mocks.storage.unlink).toHaveBeenCalledWith('/data/backups/buddy-dump.sql.gz');
   });
 
@@ -115,14 +122,49 @@ describe(BuddyBackupService.name, () => {
     expect(commands()).toEqual(['cat']);
   });
 
-  it('should fail on a partial backup and still remove the temporary dump', async () => {
+  it('should report skipped files as an incomplete backup and still remove the temporary dump', async () => {
     mocks.process.spawn
       .mockImplementationOnce(() => restic(0))
       .mockImplementationOnce(() => restic(0))
       .mockImplementationOnce(() => restic(3, 'unreadable file'));
 
-    await expect(sut.handleBuddyBackup()).rejects.toThrow('exit code 3: unreadable file');
+    const result = sut.handleBuddyBackup();
+
+    await expect(result).rejects.toThrow(BuddyBackupIncompleteError);
+    await expect(result).rejects.toThrow('unreadable file');
     expect(mocks.storage.unlink).toHaveBeenCalledWith('/data/backups/buddy-dump.sql.gz');
+  });
+
+  it('should not pass inherited restic variables on', async () => {
+    vi.stubEnv('RESTIC_PASSWORD_FILE', '/elsewhere');
+    vi.stubEnv('RESTIC_REPOSITORY_FILE', '/elsewhere');
+
+    await sut.handleBuddyBackup();
+
+    const env = mocks.process.spawn.mock.calls[0][2]!.env;
+    expect(env).not.toHaveProperty('RESTIC_PASSWORD_FILE');
+    expect(env).not.toHaveProperty('RESTIC_REPOSITORY_FILE');
+    vi.unstubAllEnvs();
+  });
+
+  it('should kill restic only when it stops making progress', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const child = fakeChild();
+    mocks.process.spawn.mockImplementationOnce(() => child as never);
+    const result = expect(sut.handleBuddyBackup()).rejects.toThrow('made no progress for 360 minutes');
+    const reportSameProgress = () => child.stdout.write('{"message_type":"status","bytes_done":1}\n');
+    await vi.waitFor(() => expect(mocks.process.spawn).toHaveBeenCalled());
+
+    await vi.advanceTimersByTimeAsync(300 * 60_000);
+    reportSameProgress();
+    await vi.advanceTimersByTimeAsync(300 * 60_000);
+    expect(child.kill).not.toHaveBeenCalled();
+
+    reportSameProgress();
+    await vi.advanceTimersByTimeAsync(61 * 60_000);
+    expect(child.kill).toHaveBeenCalledWith('SIGKILL');
+    await result;
+    vi.useRealTimers();
   });
 
   it('should only schedule when it holds the lock', async () => {

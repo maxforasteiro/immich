@@ -1,5 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline';
 import { StorageCore } from 'src/cores/storage.core.js';
 import { OnEvent, OnJob } from 'src/decorators.js';
 import type { SystemConfig } from 'src/dtos/config.dto.js';
@@ -15,19 +16,34 @@ import { ProcessRepository } from 'src/repositories/process.repository.js';
 import { StorageRepository } from 'src/repositories/storage.repository.js';
 import { SystemMetadataRepository } from 'src/repositories/system-metadata.repository.js';
 import { DatabaseBackupService } from 'src/services/database-backup.service.js';
+import { BuddyBackupIncompleteError, formatResticErrors, getLibraryExclusions } from 'src/utils/buddy-backup.js';
 import { getConfig } from 'src/utils/config.js';
+import { getDatabaseBackupStem } from 'src/utils/database-backups.js';
 import { handlePromiseError } from 'src/utils/misc.js';
+import { getBackupsStatePath } from 'src/utils/storage.js';
 
 const CRON_NAME = 'buddyBackup';
 const STDERR_LIMIT = 4096;
 const DUMP_PREFIX = 'buddy-';
+const STALL_TIMEOUT_MS = 6 * 60 * 60 * 1000;
+const PROGRESS_UPDATES_PER_SECOND = '0.1';
 
 enum ResticExitCode {
   Success = 0,
+  SourceFilesSkipped = 3,
   RepositoryNotFound = 10,
 }
 
 type BuddyConfig = SystemConfig['backup']['buddy'];
+
+const getProgress = (line: string) => {
+  try {
+    const { message_type, files_done, bytes_done, total_files, total_bytes } = JSON.parse(line);
+    return message_type === 'status' ? [files_done, bytes_done, total_files, total_bytes].join('/') : undefined;
+  } catch {
+    return;
+  }
+};
 
 @Injectable()
 export class BuddyBackupService {
@@ -105,7 +121,7 @@ export class BuddyBackupService {
     await this.removeInterruptedDumps();
     const databaseDump = await this.databaseBackupService.createDatabaseBackup(DUMP_PREFIX);
     try {
-      await this.runRestic(buddy, await this.getBackupArguments());
+      await this.uploadSnapshot(buddy);
     } finally {
       await this.storageRepository.unlink(databaseDump);
     }
@@ -114,10 +130,22 @@ export class BuddyBackupService {
     return JobStatus.Success;
   }
 
+  private async uploadSnapshot(buddy: BuddyConfig) {
+    const { code, stderr } = await this.spawnRestic(buddy, await this.getBackupArguments());
+
+    if (code === ResticExitCode.SourceFilesSkipped) {
+      throw new BuddyBackupIncompleteError(formatResticErrors(stderr));
+    }
+
+    if (code !== ResticExitCode.Success) {
+      throw new Error(`restic backup failed with exit code ${code}: ${formatResticErrors(stderr)}`);
+    }
+  }
+
   private async removeInterruptedDumps() {
     const backupsFolder = StorageCore.getBaseFolder(StorageFolder.Backups);
     const files = await this.storageRepository.readdir(backupsFolder);
-    const interruptedDumps = files.filter((file) => file.startsWith(`${DUMP_PREFIX}immich-db-backup-`));
+    const interruptedDumps = files.filter((file) => file.startsWith(getDatabaseBackupStem(DUMP_PREFIX)));
     for (const file of interruptedDumps) {
       await this.storageRepository.unlink(join(backupsFolder, file));
     }
@@ -140,21 +168,27 @@ export class BuddyBackupService {
     );
 
     const libraries = await this.libraryRepository.getAll();
-    const importPaths = libraries.filter((library) => !library.deletedAt).flatMap((library) => library.importPaths);
+    const activeLibraries = libraries.filter((library) => !library.deletedAt);
+
+    const { exclusions, unsupported } = getLibraryExclusions(activeLibraries);
+    if (unsupported.length > 0) {
+      this.logger.warn(`Buddy backup cannot apply these exclusion patterns: ${unsupported.join(', ')}`);
+    }
 
     return [
       'backup',
-      '--quiet',
+      '--json',
       '--host',
       'immich',
       '--exclude',
-      join(backupsFolder, 'yucca'),
+      getBackupsStatePath(StorageCore.getMediaLocation()),
       '--exclude',
       join(backupsFolder, '*.tmp'),
+      ...exclusions.flatMap((pattern) => ['--iexclude', pattern]),
       '--',
       ...mediaFolders,
       backupsFolder,
-      ...importPaths,
+      ...activeLibraries.flatMap((library) => library.importPaths),
     ];
   }
 
@@ -166,23 +200,54 @@ export class BuddyBackupService {
   }
 
   private spawnRestic({ url, username, password, encryptionPassword }: BuddyConfig, args: string[]) {
+    const inheritedEnv = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !name.startsWith('RESTIC_')),
+    );
     const child = this.processRepository.spawn('restic', args, {
-      stdio: ['ignore', 'ignore', 'pipe'],
+      stdio: ['ignore', 'pipe', 'pipe'],
       env: {
-        ...process.env,
+        ...inheritedEnv,
         RESTIC_REPOSITORY: `rest:${url}`,
         RESTIC_PASSWORD: encryptionPassword,
         RESTIC_REST_USERNAME: username,
         RESTIC_REST_PASSWORD: password,
         RESTIC_CACHE_DIR: join(StorageCore.getMediaLocation(), 'restic-cache', 'buddy'),
+        RESTIC_PROGRESS_FPS: PROGRESS_UPDATES_PER_SECOND,
       },
     });
 
     return new Promise<{ code: number | null; stderr: string }>((resolve, reject) => {
       let stderr = '';
+      let lastProgress = '';
+      let stallTimer: NodeJS.Timeout;
+
+      const restartStallTimer = () => {
+        clearTimeout(stallTimer);
+        stallTimer = setTimeout(() => {
+          child.kill('SIGKILL');
+          reject(new Error(`restic ${args[0]} made no progress for ${STALL_TIMEOUT_MS / 60_000} minutes`));
+        }, STALL_TIMEOUT_MS);
+      };
+
+      restartStallTimer();
+      createInterface({ input: child.stdout! }).on('line', (line) => {
+        const progress = getProgress(line);
+        if (!progress || progress === lastProgress) {
+          return;
+        }
+
+        lastProgress = progress;
+        restartStallTimer();
+      });
       child.stderr!.on('data', (chunk) => (stderr = (stderr + chunk).slice(-STDERR_LIMIT)));
-      child.on('error', reject);
-      child.on('close', (code) => resolve({ code, stderr }));
+      child.on('error', (error) => {
+        clearTimeout(stallTimer);
+        reject(error);
+      });
+      child.on('close', (code) => {
+        clearTimeout(stallTimer);
+        resolve({ code, stderr });
+      });
     });
   }
 }

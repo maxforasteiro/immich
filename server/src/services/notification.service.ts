@@ -27,6 +27,7 @@ import type { ArgOf } from 'src/repositories/event.repository.js';
 import { Resource } from 'src/resource-paths.js';
 import { BaseService } from 'src/services/base.service.js';
 import type { EmailImageAttachment, JobOf, UserMetadataItem } from 'src/types.js';
+import { BuddyBackupIncompleteError } from 'src/utils/buddy-backup.js';
 import { getFilenameExtension } from 'src/utils/file.js';
 import { getExternalDomain } from 'src/utils/misc.js';
 import { isEqualObject } from 'src/utils/object.js';
@@ -119,9 +120,13 @@ export class NotificationService extends BaseService {
         const item = await this.notificationRepository.create({
           userId: admin.id,
           type: NotificationType.JobFailed,
-          level: NotificationLevel.Error,
-          title: 'Job Failed',
-          description: `Job ${[job.name]} failed with error: ${errorMessage}`,
+          ...(error instanceof BuddyBackupIncompleteError
+            ? { level: NotificationLevel.Warning, title: 'Buddy backup incomplete', description: error.message }
+            : {
+                level: NotificationLevel.Error,
+                title: 'Job Failed',
+                description: `Job ${[job.name]} failed with error: ${errorMessage}`,
+              }),
         });
 
         this.websocketRepository.clientSend('on_notification', admin.id, mapNotification(item));
