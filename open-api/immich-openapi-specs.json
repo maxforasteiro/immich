@@ -20250,12 +20250,53 @@
       },
       "AdminConfigBackupsDto": {
         "properties": {
+          "buddy": {
+            "$ref": "#/components/schemas/AdminConfigBuddyBackupDto"
+          },
           "database": {
             "$ref": "#/components/schemas/AdminConfigDatabaseBackupDto"
           }
         },
         "required": [
+          "buddy",
           "database"
+        ],
+        "type": "object"
+      },
+      "AdminConfigBuddyBackupDto": {
+        "properties": {
+          "cronExpression": {
+            "description": "Cron expression",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Enabled",
+            "type": "boolean"
+          },
+          "encryptionPassword": {
+            "description": "Password used to encrypt the backup",
+            "type": "string"
+          },
+          "password": {
+            "description": "REST server password",
+            "type": "string"
+          },
+          "url": {
+            "description": "Address of the restic REST server",
+            "type": "string"
+          },
+          "username": {
+            "description": "REST server username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cronExpression",
+          "enabled",
+          "encryptionPassword",
+          "password",
+          "url",
+          "username"
         ],
         "type": "object"
       },
@@ -24990,6 +25031,7 @@
           "AssetUploadCleanupQueueAll",
           "AuditTableCleanup",
           "AuthChallengeCleanup",
+          "BuddyBackup",
           "DatabaseBackup",
           "FacialRecognitionQueueAll",
           "FacialRecognition",
@@ -25407,6 +25449,7 @@
           "memory-cleanup",
           "memory-create",
           "backup-database",
+          "buddy-backup",
           "integrity-missing-files",
           "integrity-untracked-files",
           "integrity-checksum-mismatch",
@@ -28765,6 +28808,7 @@
           "library",
           "notifications",
           "backupDatabase",
+          "buddyBackup",
           "ocr",
           "workflow",
           "integrityCheck",
@@ -28906,6 +28950,9 @@
           "backupDatabase": {
             "$ref": "#/components/schemas/QueueResponseLegacyDto"
           },
+          "buddyBackup": {
+            "$ref": "#/components/schemas/QueueResponseLegacyDto"
+          },
           "duplicateDetection": {
             "$ref": "#/components/schemas/QueueResponseLegacyDto"
           },
@@ -28961,6 +29008,7 @@
         "required": [
           "backgroundTask",
           "backupDatabase",
+          "buddyBackup",
           "duplicateDetection",
           "editor",
           "faceDetection",

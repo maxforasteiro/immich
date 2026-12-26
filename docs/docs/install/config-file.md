@@ -44,6 +44,14 @@ The default configuration looks like this:
       "cronExpression": "0 02 * * *",
       "enabled": true,
       "keepLastAmount": 14
+    },
+    "buddy": {
+      "cronExpression": "0 04 * * *",
+      "enabled": false,
+      "encryptionPassword": "",
+      "password": "",
+      "url": "",
+      "username": ""
     }
   },
   "ffmpeg": {

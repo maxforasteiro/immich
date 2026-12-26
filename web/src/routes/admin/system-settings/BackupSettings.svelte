@@ -18,6 +18,7 @@
   let configToEdit = $state(cloneDeep(config));
 
   const cronField = createAdminConfigField(() => 'backup.database.cronExpression');
+  const buddyCronField = createAdminConfigField(() => 'backup.buddy.cronExpression');
 
   let cronExpressionOptions = $derived([
     { text: $t('interval.night_at_midnight'), value: '0 0 * * *' },
@@ -75,6 +76,79 @@
           key="backup.database.keepLastAmount"
           bind:value={configToEdit.backup.database.keepLastAmount}
           isEdited={configToEdit.backup.database.keepLastAmount !== config.backup.database.keepLastAmount}
+        />
+
+        <hr />
+
+        <div>
+          <h3 class="font-medium text-immich-primary dark:text-immich-dark-primary">{$t('admin.buddy_backup')}</h3>
+          <p class="text-sm dark:text-immich-dark-fg">{$t('admin.buddy_backup_description')}</p>
+        </div>
+
+        <SettingSwitch
+          title={$t('admin.buddy_backup_enable_description')}
+          key="backup.buddy.enabled"
+          bind:checked={configToEdit.backup.buddy.enabled}
+        />
+
+        <SettingInputField
+          inputType={SettingInputFieldType.TEXT}
+          required={configToEdit.backup.buddy.enabled}
+          disabled={!configToEdit.backup.buddy.enabled}
+          label={$t('admin.buddy_backup_url')}
+          description={$t('admin.buddy_backup_url_description')}
+          key="backup.buddy.url"
+          bind:value={configToEdit.backup.buddy.url}
+          isEdited={configToEdit.backup.buddy.url !== config.backup.buddy.url}
+        />
+
+        <SettingInputField
+          inputType={SettingInputFieldType.TEXT}
+          required={false}
+          disabled={!configToEdit.backup.buddy.enabled}
+          label={$t('admin.buddy_backup_username')}
+          key="backup.buddy.username"
+          bind:value={configToEdit.backup.buddy.username}
+          isEdited={configToEdit.backup.buddy.username !== config.backup.buddy.username}
+        />
+
+        <SettingInputField
+          inputType={SettingInputFieldType.PASSWORD}
+          required={false}
+          disabled={!configToEdit.backup.buddy.enabled}
+          label={$t('admin.buddy_backup_password')}
+          key="backup.buddy.password"
+          bind:value={configToEdit.backup.buddy.password}
+          isEdited={configToEdit.backup.buddy.password !== config.backup.buddy.password}
+        />
+
+        <SettingInputField
+          inputType={SettingInputFieldType.PASSWORD}
+          required={configToEdit.backup.buddy.enabled}
+          disabled={!configToEdit.backup.buddy.enabled}
+          label={$t('admin.buddy_backup_encryption_password')}
+          description={$t('admin.buddy_backup_encryption_password_description')}
+          key="backup.buddy.encryptionPassword"
+          bind:value={configToEdit.backup.buddy.encryptionPassword}
+          isEdited={configToEdit.backup.buddy.encryptionPassword !== config.backup.buddy.encryptionPassword}
+        />
+
+        <SettingSelect
+          options={cronExpressionOptions}
+          disabled={!configToEdit.backup.buddy.enabled || buddyCronField.isLocked}
+          name="buddy-expression"
+          label={$t('admin.buddy_backup_schedule_presets')}
+          bind:value={configToEdit.backup.buddy.cronExpression}
+        />
+
+        <SettingInputField
+          inputType={SettingInputFieldType.TEXT}
+          required={true}
+          disabled={!configToEdit.backup.buddy.enabled}
+          label={$t('admin.buddy_backup_schedule')}
+          key="backup.buddy.cronExpression"
+          bind:value={configToEdit.backup.buddy.cronExpression}
+          isEdited={configToEdit.backup.buddy.cronExpression !== config.backup.buddy.cronExpression}
         />
 
         <SystemConfigButtonRow bind:configToEdit keys={['backup']} />

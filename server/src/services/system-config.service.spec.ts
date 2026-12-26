@@ -58,6 +58,14 @@ const updatedConfig = Object.freeze<SystemConfig>({
       cronExpression: '0 02 * * *',
       keepLastAmount: 14,
     },
+    buddy: {
+      enabled: false,
+      cronExpression: '0 04 * * *',
+      url: '',
+      username: '',
+      password: '',
+      encryptionPassword: '',
+    },
   },
   upload: {
     maxSize: null,

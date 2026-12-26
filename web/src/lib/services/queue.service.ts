@@ -7,6 +7,7 @@ import type { HeaderButtonActionItem } from '#lib/types.ts';
 import { QueueCommand, QueueName, type QueueResponseDto } from '@immich/sdk';
 import { modalManager, toastManager, type ActionItem, type IconLike } from '@immich/ui';
 import {
+  mdiAccountArrowRightOutline,
   mdiClose,
   mdiCog,
   mdiContentDuplicate,
@@ -190,6 +191,10 @@ export const asQueueItem = ($t: MessageFormatter, queue: { name: QueueName }): Q
     [QueueName.BackupDatabase]: {
       icon: mdiDatabaseOutline,
       title: $t('admin.backup_database'),
+    },
+    [QueueName.BuddyBackup]: {
+      icon: mdiAccountArrowRightOutline,
+      title: $t('admin.buddy_backup'),
     },
     [QueueName.Workflow]: {
       icon: mdiStateMachine,

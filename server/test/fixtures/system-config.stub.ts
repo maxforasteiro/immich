@@ -96,6 +96,14 @@ export const systemConfigStub = {
         cronExpression: '0 0 * * *',
         keepLastAmount: 1,
       },
+      buddy: {
+        enabled: false,
+        cronExpression: '0 04 * * *',
+        url: '',
+        username: '',
+        password: '',
+        encryptionPassword: '',
+      },
     },
   },
   machineLearningDisabled: {

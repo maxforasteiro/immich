@@ -54,6 +54,20 @@ export type ActivityStatisticsResponseDto = {
     /** Number of likes */
     likes: number;
 };
+export type AdminConfigBuddyBackupDto = {
+    /** Cron expression */
+    cronExpression: string;
+    /** Enabled */
+    enabled: boolean;
+    /** Password used to encrypt the backup */
+    encryptionPassword: string;
+    /** REST server password */
+    password: string;
+    /** Address of the restic REST server */
+    url: string;
+    /** REST server username */
+    username: string;
+};
 export type AdminConfigDatabaseBackupDto = {
     /** Cron expression */
     cronExpression: string;
@@ -63,6 +77,7 @@ export type AdminConfigDatabaseBackupDto = {
     keepLastAmount: number;
 };
 export type AdminConfigBackupsDto = {
+    buddy: AdminConfigBuddyBackupDto;
     database: AdminConfigDatabaseBackupDto;
 };
 export type AdminConfigFFmpegRealtimeDto = {
@@ -1936,6 +1951,7 @@ export type QueueResponseLegacyDto = {
 export type QueuesResponseLegacyDto = {
     backgroundTask: QueueResponseLegacyDto;
     backupDatabase: QueueResponseLegacyDto;
+    buddyBackup: QueueResponseLegacyDto;
     duplicateDetection: QueueResponseLegacyDto;
     editor: QueueResponseLegacyDto;
     faceDetection: QueueResponseLegacyDto;
@@ -9021,6 +9037,7 @@ export enum ManualJobName {
     MemoryCleanup = "memory-cleanup",
     MemoryCreate = "memory-create",
     BackupDatabase = "backup-database",
+    BuddyBackup = "buddy-backup",
     IntegrityMissingFiles = "integrity-missing-files",
     IntegrityUntrackedFiles = "integrity-untracked-files",
     IntegrityChecksumMismatch = "integrity-checksum-mismatch",
@@ -9047,6 +9064,7 @@ export enum QueueName {
     Library = "library",
     Notifications = "notifications",
     BackupDatabase = "backupDatabase",
+    BuddyBackup = "buddyBackup",
     Ocr = "ocr",
     Workflow = "workflow",
     IntegrityCheck = "integrityCheck",
@@ -9115,6 +9133,7 @@ export enum JobName {
     AssetUploadCleanupQueueAll = "AssetUploadCleanupQueueAll",
     AuditTableCleanup = "AuditTableCleanup",
     AuthChallengeCleanup = "AuthChallengeCleanup",
+    BuddyBackup = "BuddyBackup",
     DatabaseBackup = "DatabaseBackup",
     FacialRecognitionQueueAll = "FacialRecognitionQueueAll",
     FacialRecognition = "FacialRecognition",

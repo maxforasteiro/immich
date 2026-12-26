@@ -35,6 +35,7 @@ export class QueuesResponseLegacyDto extends createZodDto({
   [QueueName.Library]: QueueResponseLegacySchema,
   [QueueName.Notification]: QueueResponseLegacySchema,
   [QueueName.BackupDatabase]: QueueResponseLegacySchema,
+  [QueueName.BuddyBackup]: QueueResponseLegacySchema,
   [QueueName.Ocr]: QueueResponseLegacySchema,
   [QueueName.Workflow]: QueueResponseLegacySchema,
   [QueueName.Editor]: QueueResponseLegacySchema,

@@ -113,6 +113,7 @@ export class NotificationService extends BaseService {
     this.logger.error(`Unable to run job handler (${job.name}): ${error}`, error?.stack, JSON.stringify(job.data));
 
     switch (job.name) {
+      case JobName.BuddyBackup:
       case JobName.DatabaseBackup: {
         const errorMessage = error instanceof Error ? error.message : error;
         const item = await this.notificationRepository.create({

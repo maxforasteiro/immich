@@ -173,6 +173,30 @@ const AdminConfigAppriseSchema = z
   })
   .meta({ id: 'AdminConfigAppriseDto' });
 
+const AdminConfigBuddyBackupSchema = z
+  .object({
+    enabled: configBool.describe('Enabled'),
+    cronExpression: cronExpressionSchema,
+    url: emptyOrUrl('Buddy backup URL must be an empty string or a valid URL')
+      .refine((url) => {
+        const parsed = URL.parse(url);
+        return !parsed || ['http:', 'https:'].includes(parsed.protocol);
+      }, 'Buddy backup URL must use http or https')
+      .refine((url) => {
+        const parsed = URL.parse(url);
+        return !parsed || (!parsed.username && !parsed.password);
+      }, 'Buddy backup URL must not contain credentials')
+      .describe('Address of the restic REST server'),
+    username: z.string().describe('REST server username'),
+    password: z.string().describe('REST server password'),
+    encryptionPassword: z.string().describe('Password used to encrypt the backup'),
+  })
+  .refine(
+    ({ enabled, url, encryptionPassword }) => !enabled || (url !== '' && encryptionPassword !== ''),
+    'Buddy backup requires a URL and an encryption password',
+  )
+  .meta({ id: 'AdminConfigBuddyBackupDto' });
+
 const AdminConfigSchemaWithVisibility = z
   .object({
     backup: z
@@ -184,6 +208,7 @@ const AdminConfigSchemaWithVisibility = z
             keepLastAmount: z.int().min(1).describe('Keep last amount'),
           })
           .meta({ id: 'AdminConfigDatabaseBackupDto' }),
+        buddy: AdminConfigBuddyBackupSchema,
       })
       .meta({ id: 'AdminConfigBackupsDto' }),
     upload: z
@@ -694,6 +719,14 @@ export const defaults = Object.freeze<SystemConfig>({
       enabled: true,
       cronExpression: CronExpression.EVERY_DAY_AT_2AM,
       keepLastAmount: 14,
+    },
+    buddy: {
+      enabled: false,
+      cronExpression: CronExpression.EVERY_DAY_AT_4AM,
+      url: '',
+      username: '',
+      password: '',
+      encryptionPassword: '',
     },
   },
   upload: {
