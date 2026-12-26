@@ -30,6 +30,10 @@ const asJobItem = (dto: JobCreateDto): JobItem => {
       return { name: JobName.MemoryGenerate };
     }
 
+    case ManualJobName.BuddyBackup: {
+      return { name: JobName.BuddyBackup };
+    }
+
     case ManualJobName.BackupDatabase: {
       return { name: JobName.DatabaseBackup };
     }

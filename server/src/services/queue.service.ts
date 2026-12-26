@@ -260,6 +260,10 @@ export class QueueService extends BaseService {
         return this.jobRepository.queue({ name: JobName.DatabaseBackup, data: { force } });
       }
 
+      case QueueName.BuddyBackup: {
+        return this.jobRepository.queue({ name: JobName.BuddyBackup });
+      }
+
       case QueueName.Ocr: {
         return this.jobRepository.queue({ name: JobName.OcrQueueAll, data: { force } });
       }
@@ -276,6 +280,7 @@ export class QueueService extends BaseService {
       QueueName.StorageTemplateMigration,
       QueueName.DuplicateDetection,
       QueueName.BackupDatabase,
+      QueueName.BuddyBackup,
     ].includes(name);
   }
 

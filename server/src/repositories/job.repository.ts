@@ -282,6 +282,9 @@ export class JobRepository {
       case JobName.VersionCheck: {
         return { deduplication: { id: JobName.VersionCheck } };
       }
+      case JobName.BuddyBackup: {
+        return { deduplication: { id: JobName.BuddyBackup } };
+      }
       case JobName.DatabaseBackup: {
         return { deduplication: { id: JobName.DatabaseBackup } };
       }

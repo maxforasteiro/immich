@@ -500,6 +500,7 @@ export enum ManualJobName {
   MemoryCleanup = 'memory-cleanup',
   MemoryCreate = 'memory-create',
   BackupDatabase = 'backup-database',
+  BuddyBackup = 'buddy-backup',
   IntegrityMissingFiles = `integrity-missing-files`,
   IntegrityUntrackedFiles = `integrity-untracked-files`,
   IntegrityChecksumFiles = `integrity-checksum-mismatch`,
@@ -897,6 +898,7 @@ export enum QueueName {
   Library = 'library',
   Notification = 'notifications',
   BackupDatabase = 'backupDatabase',
+  BuddyBackup = 'buddyBackup',
   Ocr = 'ocr',
   Workflow = 'workflow',
   IntegrityCheck = 'integrityCheck',
@@ -937,6 +939,8 @@ export enum JobName {
   AuditTableCleanup = 'AuditTableCleanup',
 
   AuthChallengeCleanup = 'AuthChallengeCleanup',
+
+  BuddyBackup = 'BuddyBackup',
 
   DatabaseBackup = 'DatabaseBackup',
 
@@ -1065,6 +1069,7 @@ export enum DatabaseLock {
   HlsSessionCleanup = 850,
   FacialRecognition = 900,
   DuplicateDetection = 1000,
+  BuddyBackup = 1100,
 }
 
 export enum MaintenanceAction {

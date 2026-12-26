@@ -68,6 +68,8 @@ export const CONFIG_ENV_PREFIX = 'IMMICH_CONFIG_';
 export const CONFIG_FILE_ENV = 'IMMICH_CONFIG_FILE';
 export const CONFIG_SECRET_KEYS = new Set([
   'oauth.clientSecret',
+  'backup.buddy.password',
+  'backup.buddy.encryptionPassword',
   'notifications.smtp.transport.password',
   'notifications.apprise.password',
 ]);

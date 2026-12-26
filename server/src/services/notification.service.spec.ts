@@ -1,7 +1,8 @@
 import { AdminConfigDto, SystemConfig, defaults } from 'src/dtos/config.dto.js';
-import { AssetFileType, JobName, JobStatus, UserMetadataKey } from 'src/enum.js';
+import { AssetFileType, JobName, JobStatus, NotificationLevel, UserMetadataKey } from 'src/enum.js';
 import { Resource } from 'src/resource-paths.js';
 import { NotificationService } from 'src/services/notification.service.js';
+import { BuddyBackupIncompleteError } from 'src/utils/buddy-backup.js';
 import { AlbumFactory } from 'test/factories/album.factory.js';
 import { AssetFileFactory } from 'test/factories/asset-file.factory.js';
 import { AssetFactory } from 'test/factories/asset.factory.js';
@@ -966,6 +967,31 @@ describe(NotificationService.name, () => {
 
       await expect(sut.handleSendApprise(job)).resolves.toBe(JobStatus.Skipped);
       expect(mocks.apprise.notify).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('onJobError', () => {
+    const job = { name: JobName.BuddyBackup, data: {} } as const;
+
+    beforeEach(() => {
+      mocks.user.getAdmin.mockResolvedValue(userStub.admin);
+      mocks.notification.create.mockResolvedValue(notificationStub.albumEvent as never);
+    });
+
+    it('should warn when a buddy backup is incomplete', async () => {
+      await sut.onJobError({ job, error: new BuddyBackupIncompleteError('/photos/a.jpg: permission denied') });
+
+      expect(mocks.notification.create).toHaveBeenCalledWith(
+        expect.objectContaining({ level: NotificationLevel.Warning, title: 'Buddy backup incomplete' }),
+      );
+    });
+
+    it('should report any other buddy backup failure as an error', async () => {
+      await sut.onJobError({ job, error: new Error('wrong password') });
+
+      expect(mocks.notification.create).toHaveBeenCalledWith(
+        expect.objectContaining({ level: NotificationLevel.Error, title: 'Job Failed' }),
+      );
     });
   });
 });

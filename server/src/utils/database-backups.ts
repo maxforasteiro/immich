@@ -1,3 +1,5 @@
+export const getDatabaseBackupStem = (prefix: string = '') => `${prefix}immich-db-backup-`;
+
 export function isValidDatabaseBackupName(filename: string) {
   return /^[\d\w-.]+\.sql(?:\.gz)?$/.exec(filename);
 }

@@ -74,6 +74,22 @@ final Map<String, Map<String, Object?>> openApiPatches = {
   'AdminConfigNotificationsDto': {
     'apprise': {'enabled': false, 'url': '', 'configId': '', 'username': '', 'password': '', 'timeout': 20},
   },
+  'AdminConfigBackupsDto': {
+    'buddy': {
+      'enabled': false,
+      'cronExpression': '0 04 * * *',
+      'url': '',
+      'username': '',
+      'password': '',
+      'encryptionPassword': '',
+    },
+  },
+  'QueuesResponseLegacyDto': {
+    'buddyBackup': {
+      'queueStatus': {'isActive': false, 'isPaused': false},
+      'jobCounts': {'active': 0, 'completed': 0, 'failed': 0, 'delayed': 0, 'waiting': 0, 'paused': 0},
+    },
+  },
   'AdminConfigNightlyTasksDto': {'removeStaleUploads': true},
   'UserConfigDto': {
     'notifications': UserConfigNotificationsDto(

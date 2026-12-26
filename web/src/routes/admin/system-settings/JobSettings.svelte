@@ -48,6 +48,7 @@
     [QueueName.Library]: $t('external_libraries'),
     [QueueName.Notifications]: $t('notifications'),
     [QueueName.BackupDatabase]: $t('admin.backup_database'),
+    [QueueName.BuddyBackup]: $t('admin.buddy_backup'),
     [QueueName.Ocr]: $t('admin.machine_learning_ocr'),
     [QueueName.Workflow]: $t('workflows'),
     [QueueName.Editor]: $t('editor'),

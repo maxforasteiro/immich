@@ -180,6 +180,7 @@ export type ConcurrentQueueName = Exclude<
   | QueueName.FacialRecognition
   | QueueName.DuplicateDetection
   | QueueName.BackupDatabase
+  | QueueName.BuddyBackup
 >;
 
 export type Jobs = { [K in JobItem['name']]: (JobItem & { name: K })['data'] };
@@ -315,6 +316,7 @@ export type JobItem =
 
   // Backups
   | { name: JobName.DatabaseBackup; data?: IBaseJob }
+  | { name: JobName.BuddyBackup; data?: IBaseJob }
 
   // Transcoding
   | { name: JobName.AssetEncodeVideoQueueAll; data: IBaseJob }
